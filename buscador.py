@@ -166,9 +166,10 @@ def buscar_en_empresas_directas(config, historial):
     return ofertas_directas
 
 def enviar_correo(ofertas):
-    remitente = os.environ["EMAIL_USER"]
-    password = os.environ["EMAIL_PASS"]
-    destinatario = os.environ.get("EMAIL_TO", remitente)
+    remitente = os.environ["EMAIL_USER"].strip()
+    password = os.environ["EMAIL_PASS"].strip().replace(" ", "")
+    destinatario = os.environ.get("EMAIL_TO", remitente).strip()
+
 
     if not ofertas:
         print("No hay ofertas nuevas hoy.")
@@ -209,10 +210,17 @@ def enviar_correo(ofertas):
     msg["To"] = destinatario
     msg.attach(MIMEText(html, "html"))
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(remitente, password)
-        server.sendmail(remitente, destinatario, msg.as_string())
-    print(f"Correo enviado con {len(ofertas)} ofertas.")
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(remitente, password)
+            server.sendmail(remitente, destinatario, msg.as_string())
+        print(f"Correo enviado con {len(ofertas)} ofertas.")
+    except Exception as e:
+        print(f"Error al enviar el correo: {e}")
+
 
 if __name__ == "__main__":
     config = cargar_config()
